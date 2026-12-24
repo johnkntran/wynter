@@ -13,6 +13,7 @@ from prompt_toolkit.output import DummyOutput
 
 from conftest import make_tool
 from wynter.completion import ShellCompleter
+from wynter.console import is_gui_program
 from wynter.highlight import ShellLexer, spans
 from wynter.paths import find_executable, path_commands, posix, tildify
 from wynter.prompt import git_branch, prompt_message
@@ -42,6 +43,24 @@ def test_find_executable_and_path_commands(shell, tmp_path, monkeypatch):
     assert "mytool" in path_commands()
     if os.name == "nt":
         assert "notes" not in path_commands()
+
+
+def test_gui_programs_are_recognized_by_their_pe_header(tmp_path):
+    def executable(subsystem: int) -> str:
+        """A minimal file with a DOS header pointing at a PE header."""
+        pe_offset = 0x80
+        dos_header = b"MZ" + bytes(58) + pe_offset.to_bytes(4, "little")
+        pe_header = b"PE\0\0" + bytes(88) + subsystem.to_bytes(2, "little")
+        path = tmp_path / f"subsystem{subsystem}.exe"
+        path.write_bytes(dos_header + bytes(pe_offset - len(dos_header)) + pe_header)
+        return str(path)
+
+    assert is_gui_program(executable(2))
+    assert not is_gui_program(executable(3))  # console program
+    (tmp_path / "script.bat").write_text("@echo hi\n")
+    assert not is_gui_program(str(tmp_path / "script.bat"))
+    assert not is_gui_program(str(tmp_path / "missing.exe"))
+    assert not is_gui_program(str(tmp_path))
 
 
 # --- prompt ----------------------------------------------------------------

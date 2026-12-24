@@ -14,8 +14,9 @@ from prompt_toolkit.shortcuts import CompleteStyle
 
 from wynter.builtins import ShellExit
 from wynter.completion import ShellCompleter
+from wynter.console import enable_virtual_terminal
 from wynter.highlight import STYLE, ShellLexer
-from wynter.paths import WINDOWS, home
+from wynter.paths import home
 from wynter.prompt import prompt_message
 from wynter.shell import Shell
 
@@ -35,23 +36,6 @@ def _key_bindings(shell: Shell) -> KeyBindings:
             buffer.validate_and_handle()
 
     return bindings
-
-
-def enable_virtual_terminal() -> None:
-    """Turn on ANSI escape processing for the Windows console.
-
-    Builtins such as ``ls`` and ``grep`` emit color codes directly, and a
-    program run earlier may have switched the console mode back.
-    """
-    if not WINDOWS:
-        return
-    import ctypes
-
-    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
-    handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
-    mode = ctypes.c_ulong()
-    if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
-        kernel32.SetConsoleMode(handle, mode.value | 0x0004)  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
 
 
 def source_rc(shell: Shell) -> None:

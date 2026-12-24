@@ -18,6 +18,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, BinaryIO, NamedTuple
 
 from wynter.builtins import BUILTINS, Builtin, Context, ShellExit, UsageError
+from wynter.console import is_gui_program
 from wynter.expand import expand_single, expand_word
 from wynter.parser import AndOr, Command, Pipeline
 from wynter.paths import WINDOWS, find_executable
@@ -189,6 +190,8 @@ class _Stage:
                 return lambda: 126
         finally:
             self.close_files()
+        if WINDOWS and self.foreground and self.io.stdout.isatty() and is_gui_program(path):
+            return lambda: 0  # like Command Prompt, do not wait for a GUI program
         return lambda: _wait(process)
 
     def _run_builtin(self, function: Builtin, argv: list[str], assignments: dict[str, str]) -> int:

@@ -6,6 +6,7 @@ import sys
 
 from wynter import __version__
 from wynter.builtins import ShellExit
+from wynter.console import enable_virtual_terminal
 from wynter.shell import Shell
 
 USAGE = "usage: wynter [-c COMMAND] [--version]"
@@ -17,6 +18,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wynter {__version__}")
         return 0
     if args[:1] == ["-c"] and len(args) == 2:
+        enable_virtual_terminal()
         try:
             return Shell().run(args[1])
         except ShellExit as exit_request:

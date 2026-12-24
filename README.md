@@ -93,6 +93,8 @@ Wynter is deliberately a subset. Things to know:
   `grep -E`. Use `-F` for fixed strings.
 - **Programs in the current directory** are not run by bare name. Type
   `./tool`, as in Bash (and unlike Command Prompt).
+- **GUI programs** such as Notepad start without blocking the prompt, as they
+  do in Command Prompt. Console programs run in the foreground.
 - **`$HOME`** is available inside Wynter but is not exported to programs it
   starts, so their behavior does not change.
 - **Not supported**: background jobs (`&`, `fg`, `bg`), control flow (`if`,
@@ -135,4 +137,5 @@ uv run wynter
 | `executor.py` | Run pipelines: redirections, builtins, external programs |
 | `shell.py` | Shell state: variables, aliases, exit status |
 | `builtins/` | The builtin commands |
+| `console.py` | Windows console specifics |
 | `repl.py`, `prompt.py`, `highlight.py`, `completion.py` | The interactive layer, built on [prompt_toolkit](https://python-prompt-toolkit.readthedocs.io/) |
