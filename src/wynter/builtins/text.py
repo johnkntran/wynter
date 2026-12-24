@@ -1,4 +1,4 @@
-"""Text builtins: grep, head, tail, wc, less."""
+"""Text builtins: grep, head, tail, wc, and the full-screen less and vim."""
 
 from __future__ import annotations
 
@@ -213,6 +213,22 @@ def less(ctx: Context) -> int:
 
     name = "(standard input)" if path == "-" else posix(path)
     Pager(data.decode("utf-8", "replace"), name).run()
+    return 0
+
+
+@builtin("vim")
+@builtin("vi")
+def vim(ctx: Context) -> int:
+    """Edit a file. ``+N`` opens it at line N."""
+    if not ctx.tty:
+        raise UsageError("output is not a terminal")
+
+    from wynter import vim  # imported late: only needed when editing
+
+    try:
+        vim.edit(ctx.args)
+    except ValueError as error:
+        raise UsageError(str(error)) from None
     return 0
 
 
