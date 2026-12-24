@@ -43,6 +43,7 @@ def shell(tmp_path, monkeypatch) -> Iterator[Shell]:
     """
     monkeypatch.chdir(tmp_path)
     with mock.patch.dict(os.environ, {"HOME": posix(tmp_path)}):
+        os.environ.pop("OLDPWD", None)  # whatever directory the test runner came from
         yield Shell()
 
 
