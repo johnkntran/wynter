@@ -1,0 +1,18 @@
+{
+  "name": "wynter",
+  "image": "mcr.microsoft.com/devcontainers/python:3.13",
+  "containerEnv": {
+    // Keep the container's virtualenv out of the bind-mounted workspace so it
+    // never collides with a host-side .venv built for a different platform.
+    "UV_PROJECT_ENVIRONMENT": "/home/vscode/.venv"
+  },
+  "postCreateCommand": "pipx install uv && uv sync",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "charliermarsh.ruff"],
+      "settings": {
+        "python.defaultInterpreterPath": "/home/vscode/.venv/bin/python"
+      }
+    }
+  }
+}
