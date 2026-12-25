@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import threading
+import traceback
 from collections.abc import Callable
 from typing import TYPE_CHECKING, BinaryIO, NamedTuple
 
@@ -220,6 +221,12 @@ class _Stage:
             if _is_broken_pipe(error):
                 return 141  # like a process killed by SIGPIPE
             context.fail(error)
+            return 1
+        except Exception:
+            # A bug in a builtin must not take the shell down with it. Treat it
+            # like a program that crashed: show what happened and carry on.
+            self.io.stderr.write(traceback.format_exc().encode("utf-8", "replace"))
+            context.error("internal error (this is a bug in Wynter)")
             return 1
         finally:
             for stream in (self.io.stdout, self.io.stderr):

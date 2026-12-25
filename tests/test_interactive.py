@@ -12,6 +12,7 @@ from prompt_toolkit.input import create_pipe_input
 from prompt_toolkit.output import DummyOutput
 
 from conftest import make_tool
+from wynter.builtins import BUILTINS
 from wynter.completion import ShellCompleter
 from wynter.console import is_gui_program
 from wynter.highlight import ShellLexer, spans
@@ -277,6 +278,13 @@ def test_repl_sources_the_rc_file_and_records_history(shell, tmp_path):
     assert (tmp_path / "yes.txt").exists()
     assert "mark $FROM_RC.txt" in (tmp_path / "history.txt").read_text()
     assert "mark $FROM_RC.txt" in (tmp_path / ".wynter_history").read_text()
+
+
+def test_repl_survives_a_bug_in_a_builtin(shell, tmp_path, monkeypatch, capfd):
+    monkeypatch.setitem(BUILTINS, "boom", lambda ctx: 1 / 0)
+    assert repl(shell, "boom\rtouch survived.txt\rexit 4\r") == 4
+    assert (tmp_path / "survived.txt").exists()
+    assert "boom: internal error" in capfd.readouterr().err
 
 
 def test_repl_survives_ctrl_c_and_blank_lines(shell, tmp_path):

@@ -5,6 +5,7 @@ import tempfile
 import time
 
 from conftest import PYTHON, make_tool
+from wynter.builtins import BUILTINS
 from wynter.executor import IO
 
 # External helper commands, all spelled with the Python interpreter so the
@@ -232,6 +233,25 @@ def test_gui_programs_are_not_waited_for_on_windows(shell, monkeypatch):
 
         monkeypatch.setattr("wynter.executor.is_gui_program", lambda path: False)
         assert shell.run(quick, io) == 7  # a console program is waited for
+
+
+def test_a_bug_in_a_builtin_does_not_end_the_shell(run, monkeypatch):
+    monkeypatch.setitem(BUILTINS, "boom", lambda ctx: 1 / 0)
+
+    result = run("boom; echo after")
+    assert result.out == "after\n"
+    assert "ZeroDivisionError: division by zero" in result.err
+    assert result.err.endswith("boom: internal error (this is a bug in Wynter)\n")
+
+    assert run("boom").status == 1
+    assert run("boom && echo not reached").out == ""
+    assert run("boom || echo recovered").out == "recovered\n"
+    # Wherever it sits in a pipeline, it is reported the same way.
+    for line in ("echo x | boom", "boom | cat"):
+        result = run(f"{line}; echo after")
+        assert result.out == "after\n"
+        assert result.err.count("boom: internal error") == 1
+    assert run("echo x | boom").status == 1
 
 
 def test_exit_in_a_pipeline_does_not_leave_the_shell(run):
