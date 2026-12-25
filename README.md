@@ -15,17 +15,24 @@ found in C:/Users/me/code/wynter
 
 ## Install
 
-Wynter needs Python 3.12 or newer.
+Download `wynter-windows-x64.zip` from the
+[latest release](https://github.com/johnkntran/wynter/releases/latest), unzip
+it anywhere, and run `wynter.exe` from the `wynter` folder. It needs nothing
+else installed. The program is not code-signed, so Windows SmartScreen may ask
+for confirmation the first time.
 
-```
-uv tool install git+https://github.com/johnkntran/wynter
-```
-
-Then run `wynter`. To make it a Windows Terminal profile, add this to the
-`profiles.list` array in Windows Terminal's `settings.json`:
+To make it a Windows Terminal profile, add this to the `profiles.list` array
+in Windows Terminal's `settings.json`, with the path to where you unzipped it:
 
 ```json
-{ "name": "Wynter", "commandline": "wynter", "startingDirectory": "%USERPROFILE%" }
+{ "name": "Wynter", "commandline": "C:/Tools/wynter/wynter.exe", "startingDirectory": "%USERPROFILE%" }
+```
+
+Alternatively, with Python 3.12 or newer and [uv](https://docs.astral.sh/uv/),
+install from source and use `"commandline": "wynter"`:
+
+```
+uv tool install git+https://github.com/johnkntran/wynter@python
 ```
 
 `wynter -c "COMMAND"` runs a single command line and exits.
@@ -219,6 +226,34 @@ uv run wynter
 
 CI runs the same checks on Windows and Linux.
 
+### Releasing
+
+1. Set the new version in `src/wynter/__init__.py`, the one place it is
+   written, and merge that.
+2. Tag the commit with the same version and push the tag:
+
+   ```
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+
+The Release workflow then runs the tests on Windows, builds the standalone
+bundle with PyInstaller, smoke-tests it in a Windows pseudo-console (a
+command, an edit in `vim`, a file in `less`), and publishes
+`wynter-windows-x64.zip` as a GitHub release. It refuses a tag that does not
+match the version.
+
+The same workflow builds and smoke-tests the bundle for every pull request,
+without publishing. The zip is attached to the workflow run, which is a way to
+try a change on Windows without installing Python.
+
+To build the bundle locally, for whichever platform you are on:
+
+```
+uv run --group release python scripts/bundle.py
+uv run --group release python scripts/smoke_test.py dist/wynter/wynter
+```
+
 ### Layout
 
 | Module | Role |
@@ -231,4 +266,5 @@ CI runs the same checks on Windows and Linux.
 | `pager.py` | The `less` pager |
 | `vim/` | The editor: `editor.py` (buffer, file, screen), `bindings.py` (keys), `commands.py` (`:` commands), `search.py` |
 | `console.py` | Windows console specifics |
+| `scripts/` | Building and smoke-testing the standalone bundle |
 | `repl.py`, `prompt.py`, `highlight.py`, `completion.py` | The interactive layer, built on [prompt_toolkit](https://python-prompt-toolkit.readthedocs.io/) |
