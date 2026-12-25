@@ -44,6 +44,8 @@ Then run `wynter`. To make it a Windows Terminal profile, add this to the
   <kbd>Tab</kbd> completes as far as it can, the second lists the candidates.
 - **Persistent history** with <kbd>Ctrl</kbd>+<kbd>R</kbd> search; <kbd>↑</kbd>
   recalls earlier commands starting with what you have typed.
+- **A built-in `vim`**: a modal editor implementing a faithful subset of Vim,
+  with syntax highlighting. See [below](#vim).
 - **A prompt** showing the working directory, the git branch, and a `$` that
   turns red after a failed command.
 
@@ -74,7 +76,7 @@ the next line.
 |---|---|
 | Shell | `cd`, `pwd`, `echo`, `export`, `unset`, `alias`, `unalias`, `source`, `history`, `which`, `command`, `clear`, `exit` |
 | Files | `ls`, `cat`, `cp`, `mv`, `rm`, `mkdir`, `touch` |
-| Text | `grep`, `head`, `tail`, `wc`, `less` |
+| Text | `grep`, `head`, `tail`, `wc`, `less`, `vim` |
 
 Each supports the common short options, for example `ls -la`, `rm -rf`,
 `cp -r`, `mkdir -p`, `grep -rin`, `head -n 5` and `tail -f`. Anything else on
@@ -116,12 +118,84 @@ Wynter is deliberately a subset. Things to know:
   `for`, `while`), functions, subshells, here-documents, brace expansion
   (`{a,b}`), and arithmetic (`$((...))`).
 
+## `vim`
+
+`vim FILE` (or `vi`) opens the built-in editor; `vim +42 FILE` opens it at a
+line. It is a subset of Vim, not Vim itself: it does not read your `.vimrc` or
+run plugins. What it does implement behaves like Vim.
+
+| Area | Supported |
+|---|---|
+| Modes | Normal, insert, replace (`R`), visual (`v`, `V`, <kbd>Ctrl</kbd>+<kbd>V</kbd>) |
+| Motions | `h j k l`, `w b e ge W B E`, `0 ^ $`, `gg G`, `f F t T ; ,`, `%`, `{ }`, `H M L`, `+ -`, <kbd>Ctrl</kbd>+<kbd>D</kbd>/<kbd>U</kbd>/<kbd>F</kbd>/<kbd>B</kbd>, all with counts |
+| Operators | `d c y > < gu gU g~ gq`, with any motion or text object, doubled (`dd`, `yy`, `>>`, `gqq`), or on a visual selection |
+| Text objects | `iw aw iW aW`, `ip ap`, `i" a"` (and `'`, `` ` ``), `i( a(` (and `[ { <`, `ib`, `iB`) |
+| Editing | `i a I A o O`, `x X r s S C D J p P ~`, `u`, <kbd>Ctrl</kbd>+<kbd>R</kbd>, `.` |
+| Registers and macros | `"a` to `"z`, `"_`; `qa` … `q`, `@a` |
+| Search | `/` `?` `n` `N` `*` `#`, with Vim's pattern syntax |
+| Commands | `:w` `:q` `:wq` `:x` `:e` `:s` `:d` `:set` `:noh`, `:N`, `ZZ`, `ZQ`; ranges such as `%`, `5,10`, `.,$`, `'<,'>` |
+
+An undo step is one whole command, including everything typed in one visit to
+insert mode, and `.` repeats the last change.
+
+Search patterns use Vim's syntax: `\(a\|b\)\+` groups, alternates and repeats;
+`\<word\>` matches a whole word; `\c` ignores case; and a leading `\v` switches
+to "very magic" syntax, where `(a|b)+` needs no backslashes. In `:s`, the
+replacement understands `&`, `\1` to `\9`, `\r` and `\t`, and the flags `g`
+and `i`.
+
+Files are read and written as UTF-8. Windows (CRLF) line endings are detected
+and kept; new files get Unix (LF) endings unless you `:set ff=dos`.
+
+### Options
+
+Set these with `:set`, or put the same lines in `~/.wynter_vimrc` to make them
+permanent.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `number`, `nu` | off | Show line numbers |
+| `relativenumber`, `rnu` | off | Number lines relative to the cursor |
+| `hlsearch`, `hls` | off | Highlight all search matches (`:noh` hides them) |
+| `ignorecase`, `ic` | off | Search ignoring case |
+| `smartcase`, `scs` | off | ... unless the pattern has an upper-case letter |
+| `wrap` | on | Wrap long lines |
+| `expandtab`, `et` | on | <kbd>Tab</kbd> inserts spaces |
+| `shiftwidth`, `sw` | 4 | Width of an indent step (`>>`, `<<`, <kbd>Tab</kbd>) |
+| `tabstop`, `ts` | 8 | Displayed width of a tab character |
+| `fileformat`, `ff` | from file | `unix` or `dos` line endings |
+
+Makefiles and Go files are indented with real tabs regardless.
+
+```vim
+" ~/.wynter_vimrc
+set number hlsearch
+set ignorecase smartcase
+```
+
+### Not supported
+
+Multiple buffers, windows and tabs; marks and the jump list; folding; key
+mappings, Vimscript and plugins; the system clipboard registers (`"+`, `"*`);
+`:g`, `:!` and `:r`; incremental search; completion; and sentence and tag text
+objects.
+
+### Using it from other programs
+
+Programs that start an editor themselves cannot see a shell builtin, so Wynter
+also exposes the editor as a command:
+
+```
+git config --global core.editor "wynter --vim"
+```
+
 ## Configuration
 
 | File | Purpose |
 |---|---|
 | `~/.wynterrc` | Commands run at startup, typically `alias` and `export` lines |
 | `~/.wynter_history` | Command history |
+| `~/.wynter_vimrc` | Editor options, one `:` command per line |
 
 ```sh
 # ~/.wynterrc
@@ -153,5 +227,6 @@ uv run wynter
 | `shell.py` | Shell state: variables, aliases, exit status |
 | `builtins/` | The builtin commands |
 | `pager.py` | The `less` pager |
+| `vim/` | The editor: `editor.py` (buffer, file, screen), `bindings.py` (keys), `commands.py` (`:` commands), `search.py` |
 | `console.py` | Windows console specifics |
 | `repl.py`, `prompt.py`, `highlight.py`, `completion.py` | The interactive layer, built on [prompt_toolkit](https://python-prompt-toolkit.readthedocs.io/) |

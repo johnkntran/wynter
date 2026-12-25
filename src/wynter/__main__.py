@@ -1,4 +1,8 @@
-"""Command-line entry point: ``wynter`` starts the shell, ``wynter -c CMD`` runs one command."""
+"""Command-line entry point.
+
+``wynter`` starts the shell, ``wynter -c CMD`` runs one command line, and
+``wynter --vim FILE`` opens the builtin editor directly.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,7 @@ from wynter.builtins import ShellExit
 from wynter.console import enable_virtual_terminal
 from wynter.shell import Shell
 
-USAGE = "usage: wynter [-c COMMAND] [--version]"
+USAGE = "usage: wynter [-c COMMAND | --vim [+LINE] [FILE] | --version]"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -23,6 +27,16 @@ def main(argv: list[str] | None = None) -> int:
             return Shell().run(args[1])
         except ShellExit as exit_request:
             return exit_request.status
+    if args[:1] == ["--vim"]:
+        # Lets other programs use the builtin editor, e.g. Git's core.editor.
+        from wynter import vim
+
+        try:
+            vim.edit(args[1:])
+        except ValueError as error:
+            print(f"wynter: {error}", file=sys.stderr)
+            return 2
+        return 0
     if args:
         print(USAGE, file=sys.stderr)
         return 2
