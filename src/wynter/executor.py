@@ -177,6 +177,15 @@ class _Stage:
             if path is None:
                 report(self.io, f"{argv[0]}: command not found")
                 return lambda: 127
+            # Like Command Prompt, do not wait for a GUI program started straight
+            # from the terminal (not piped or redirected). Decided here, while
+            # the streams are still open.
+            detach = (
+                WINDOWS
+                and self.io.stdin.isatty()
+                and self.io.stdout.isatty()
+                and is_gui_program(path)
+            )
             try:
                 process = subprocess.Popen(
                     [path, *argv[1:]],
@@ -190,9 +199,7 @@ class _Stage:
                 return lambda: 126
         finally:
             self.close_files()
-        if WINDOWS and self.foreground and self.io.stdout.isatty() and is_gui_program(path):
-            return lambda: 0  # like Command Prompt, do not wait for a GUI program
-        return lambda: _wait(process)
+        return (lambda: 0) if detach else (lambda: _wait(process))
 
     def _run_builtin(self, function: Builtin, argv: list[str], assignments: dict[str, str]) -> int:
         context = Context(self.shell, argv[0], argv[1:], *self.io)

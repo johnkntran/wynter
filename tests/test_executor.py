@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import os
+import tempfile
+import time
 
 from conftest import PYTHON, make_tool
+from wynter.executor import IO
 
 # External helper commands, all spelled with the Python interpreter so the
 # tests behave the same on Windows, Linux and macOS.
@@ -186,6 +189,49 @@ def test_command_bypasses_builtins_and_aliases(run, shell, tmp_path, monkeypatch
     shell.aliases["pwd"] = "echo aliased"
     assert run("pwd").out == "aliased\n"
     assert run("command pwd").out.strip() == "external"
+
+
+def test_redirected_output_on_windows(run, tmp_path, monkeypatch):
+    # On Windows the shell checks whether stdout is a terminal to decide if it
+    # should wait for the program. That check must not touch a redirection
+    # file that has already been closed.
+    monkeypatch.setattr("wynter.executor.WINDOWS", True)
+    result = run(f"{PYTHON} -c \"print('hi')\" > out.txt")
+    assert result == (0, "", "")
+    assert (tmp_path / "out.txt").read_text().strip() == "hi"
+
+
+def test_gui_programs_are_not_waited_for_on_windows(shell, monkeypatch):
+    class Terminal:
+        """A stream that claims to be a terminal, backed by a real file."""
+
+        def __init__(self, file):
+            self.file = file
+
+        def isatty(self):
+            return True
+
+        def __getattr__(self, name):
+            return getattr(self.file, name)
+
+    monkeypatch.setattr("wynter.executor.WINDOWS", True)
+    sleep = f'{PYTHON} -c "import time; time.sleep(5)"'
+    with tempfile.TemporaryFile() as stdin, tempfile.TemporaryFile() as out:
+        io = IO(Terminal(stdin), Terminal(out), out)
+
+        monkeypatch.setattr("wynter.executor.is_gui_program", lambda path: True)
+        started = time.monotonic()
+        assert shell.run(sleep, io) == 0
+        assert time.monotonic() - started < 3  # returned without waiting
+
+        # Piped or redirected, the shell waits as usual.
+        quick = f'{PYTHON} -c "import sys; sys.exit(7)"'
+        assert shell.run(f"{quick} | {quick}", io) == 7
+        assert shell.run(quick, IO(Terminal(stdin), out, out)) == 7
+        assert shell.run(quick, IO(stdin, Terminal(out), out)) == 7
+
+        monkeypatch.setattr("wynter.executor.is_gui_program", lambda path: False)
+        assert shell.run(quick, io) == 7  # a console program is waited for
 
 
 def test_exit_in_a_pipeline_does_not_leave_the_shell(run):
