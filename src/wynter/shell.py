@@ -107,4 +107,5 @@ class Shell:
             self.run(source, io._replace(stdout=output))
             output.seek(0)
             text = output.read().decode("utf-8", "replace")
-        return text.replace("\r\n", "\n").rstrip("\n")
+        # Like Bash, drop NUL bytes: no program can be given one in an argument.
+        return text.replace("\0", "").replace("\r\n", "\n").rstrip("\n")

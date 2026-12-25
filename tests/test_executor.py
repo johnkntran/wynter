@@ -254,6 +254,14 @@ def test_a_bug_in_a_builtin_does_not_end_the_shell(run, monkeypatch):
     assert run("echo x | boom").status == 1
 
 
+def test_null_bytes_from_a_command_substitution_are_dropped(run):
+    # e.g. $(find . -print0). An argument cannot hold a NUL byte; Bash drops them too.
+    nul = f"{PYTHON} -c \"import sys; sys.stdout.buffer.write(b'a\\0b')\""
+    count = f'{PYTHON} -c "import sys; print(sys.argv[1:])"'
+    assert run(f"{count} $({nul})").out == "['ab']\n"
+    assert run(f"echo $({nul})").out == "ab\n"
+
+
 def test_exit_in_a_pipeline_does_not_leave_the_shell(run):
     assert run("exit 3 | cat; echo still here").out == "still here\n"
 
