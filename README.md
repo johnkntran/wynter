@@ -32,7 +32,7 @@ Alternatively, with Python 3.12 or newer and [uv](https://docs.astral.sh/uv/),
 install from source and use `"commandline": "wynter"`:
 
 ```
-uv tool install git+https://github.com/johnkntran/wynter@python
+uv tool install git+https://github.com/johnkntran/wynter
 ```
 
 `wynter -c "COMMAND"` runs a single command line and exits.
@@ -228,11 +228,14 @@ CI runs the same checks on Windows and Linux.
 
 ### Releasing
 
+Releases are cut from `main`.
+
 1. Set the new version in `src/wynter/__init__.py`, the one place it is
-   written, and merge that.
-2. Tag the commit with the same version and push the tag:
+   written, and get that merged into `main`.
+2. Tag that commit on `main` with the same version and push the tag:
 
    ```
+   git switch main && git pull
    git tag v0.2.0
    git push origin v0.2.0
    ```
