@@ -74,13 +74,28 @@ the next line.
 |---|---|
 | Shell | `cd`, `pwd`, `echo`, `export`, `unset`, `alias`, `unalias`, `source`, `history`, `which`, `command`, `clear`, `exit` |
 | Files | `ls`, `cat`, `cp`, `mv`, `rm`, `mkdir`, `touch` |
-| Text | `grep`, `head`, `tail`, `wc` |
+| Text | `grep`, `head`, `tail`, `wc`, `less` |
 
 Each supports the common short options, for example `ls -la`, `rm -rf`,
 `cp -r`, `mkdir -p`, `grep -rin`, `head -n 5` and `tail -f`. Anything else on
 `PATH` runs as an external program, including `.exe`, `.bat` and `.cmd` files.
 A builtin always wins over a program of the same name; use `command NAME` to
 run the program instead.
+
+### `less`
+
+`less FILE` or `COMMAND | less` pages through text full-screen, showing ANSI
+colors. Press `h` inside it for a reminder of the keys.
+
+| Keys | Action |
+|---|---|
+| `j` / `k`, <kbd>↓</kbd> / <kbd>↑</kbd>, <kbd>Enter</kbd> | Scroll one line |
+| <kbd>Space</kbd> / `b`, <kbd>PgDn</kbd> / <kbd>PgUp</kbd> | Scroll one page |
+| `d` / `u` | Scroll half a page |
+| `g` / `G` | Jump to the top / bottom |
+| `/pattern`, `?pattern` | Search forward / backward (Python regular expression) |
+| `n` / `N` | Next / previous match |
+| `q` | Quit |
 
 ### Differences from Bash
 
@@ -137,5 +152,6 @@ uv run wynter
 | `executor.py` | Run pipelines: redirections, builtins, external programs |
 | `shell.py` | Shell state: variables, aliases, exit status |
 | `builtins/` | The builtin commands |
+| `pager.py` | The `less` pager |
 | `console.py` | Windows console specifics |
 | `repl.py`, `prompt.py`, `highlight.py`, `completion.py` | The interactive layer, built on [prompt_toolkit](https://python-prompt-toolkit.readthedocs.io/) |

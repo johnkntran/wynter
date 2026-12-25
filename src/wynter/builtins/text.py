@@ -1,4 +1,4 @@
-"""Text-processing builtins: grep, head, tail, wc."""
+"""Text builtins: grep, head, tail, wc, less."""
 
 from __future__ import annotations
 
@@ -188,6 +188,32 @@ def _follow(ctx: Context, stream: BinaryIO) -> None:
         while not (chunk := stream.read()):
             time.sleep(0.25)
         ctx.write_bytes(chunk)
+
+
+@builtin("less")
+def less(ctx: Context) -> int:
+    """Page through a file or piped input. Colors always show, so ``-R`` is accepted."""
+    _, paths = parse_opts(ctx.args, "R")
+    if len(paths) > 1:
+        raise UsageError("only one file can be viewed at a time")
+    path = paths[0] if paths else "-"
+    if path == "-" and ctx.stdin.isatty():
+        raise UsageError("missing filename")
+    stream = _open(ctx, path)
+    try:
+        data = stream.read()
+    finally:
+        if stream is not ctx.stdin:
+            stream.close()
+    if not ctx.tty:
+        ctx.write_bytes(data)  # not a terminal: behave like cat
+        return 0
+
+    from wynter.pager import Pager  # imported late: only needed when paging
+
+    name = "(standard input)" if path == "-" else posix(path)
+    Pager(data.decode("utf-8", "replace"), name).run()
+    return 0
 
 
 @builtin("wc")
