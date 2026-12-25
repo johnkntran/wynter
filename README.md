@@ -217,6 +217,8 @@ uv run ruff check && uv run ruff format --check
 uv run wynter
 ```
 
+CI runs the same checks on Windows and Linux.
+
 ### Layout
 
 | Module | Role |
