@@ -1,6 +1,6 @@
 # Wynter
 
-A lightweight, Bash-flavored shell for Windows, written in Python.
+example edit. A lightweight, Bash-flavored shell for Windows, written in Python.
 
 Wynter is a personal replacement for Command Prompt and PowerShell that brings
 the everyday ergonomics of Bash on Linux and macOS: forward-slash paths, `ls`,
